@@ -24,7 +24,8 @@ label{display:block;font-weight:600;font-size:14px;margin:20px 0 8px}
 input,.input{width:100%;border:1px solid #dadbdf;border-radius:11px;background:white;padding:13px;font-size:16px;font-weight:400;min-width:0}
 .input{padding:0 14px;color:#85878e;margin-top:9px;gap:12px}
 .input input{border:0;padding:16px 0;color:#202126;outline:none}
-.input:focus-within,input:focus{outline:2px solid #ed591e}
+.input:focus-within,label>input:focus{outline:2px solid #ed591e}
+.login input::-ms-reveal{display:none}
 .input button{padding:6px}
 svg{flex-shrink:0;vertical-align:middle}
 svg:not([size]){stroke-width:1.7}

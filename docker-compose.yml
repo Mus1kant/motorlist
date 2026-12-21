@@ -17,7 +17,7 @@ services:
   app:
     build: .
     ports:
-      - "127.0.0.1:${MOTORLIST_PORT:-8086}:8086"
+      - "127.0.0.1:${MOTORLIST_PORT:-8087}:8086"
     environment:
       DATABASE_URL: postgres://motorlist@db:5432/motorlist?sslmode=disable
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}

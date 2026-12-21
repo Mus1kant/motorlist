@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  LogOut,
   Plus,
   Search,
   CarFront,
@@ -8,17 +7,68 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import Logo from "./Logo";
+import Navigation from "./Navigation";
+import { Activity, Profile, Sort } from "./Sections";
 import Photo from "./Photo";
 import Details from "./Details";
 import { Overview } from "./Journal";
 import api from "../api";
 
 export default function Garage({ user, exit }) {
-  const [sort, setSort] = useState("recent");
+  const preference = "motorlist.sort." + user.Email;
+  const [sort, setSort] = useState(
+    () => localStorage.getItem(preference) || "recent",
+  );
+  function changeSort(next) {
+    setSort(next);
+    setPage(1);
+    localStorage.setItem(preference, next);
+  }
+  const [route, navigate] = useState(location.hash);
+  const [, part, rawID, view, action] =
+    route.match(
+      /^#(car|expenses|service|profile|garage)(?:\/(new|[0-9]+)(?:\/(journal)(?:\/(plan|expense))?)?)?$/,
+    ) || [];
+  const section = part === "car" || !part ? "garage" : part;
+  const inCar = part === "car" && rawID;
+  const back = () => {
+    location.hash = "#garage";
+  };
+  useEffect(() => {
+    function changed() {
+      navigate(location.hash);
+      window.scrollTo(0, 0);
+      setMessage("");
+    }
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    if (inCar && rawID !== "new")
+      api("cars/" + rawID)
+        .then((v) => {
+          if (active) setCurrent(v);
+        })
+        .catch((e) => {
+          if (active) setMessage(e.message);
+        });
+    return () => {
+      active = false;
+    };
+  }, [rawID, part]);
+  function logout() {
+    api("logout", "POST")
+      .then(() => {
+        location.hash = "garage";
+        exit();
+      })
+      .catch((e) => setMessage(e.message));
+  }
+
   const [items, setItems] = useState([]);
   const [journalError, setJournalError] = useState("");
-  const [showJournal, setShowJournal] = useState(false);
+
   async function refresh() {
     try {
       const records = await api("journal");
@@ -28,14 +78,8 @@ export default function Garage({ user, exit }) {
       setJournalError(e.message);
     }
   }
-  async function openVehicle(id, journal = false) {
-    try {
-      const v = await api("cars/" + id);
-      setShowJournal(journal);
-      setCurrent(v);
-    } catch (e) {
-      setMessage(e.message);
-    }
+  function openVehicle(id, journal = false) {
+    location.hash = "car/" + id + (journal ? "/journal" : "");
   }
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1),
@@ -62,7 +106,6 @@ export default function Garage({ user, exit }) {
           .then((x) => {
             if (active) {
               setData(x);
-              setMessage("");
             }
           })
           .catch((e) => active && setMessage(e.message)),
@@ -82,151 +125,146 @@ export default function Garage({ user, exit }) {
     setPage(1);
   }
   return (
-    <>
-      <header>
-        <div className="row wrap">
-          <Logo />
-          <div className="account">
-            {user.Email}
-            <button
-              aria-label="Выйти"
-              title="Выйти"
-              onClick={() =>
-                api("logout", "POST")
-                  .then(exit)
-                  .catch((e) => setMessage(e.message))
-              }
-            >
-              <LogOut />
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="wrap">
-        <div className="row">
-          <h1>
-            Мой гараж <small>{data?.total}</small>
-          </h1>
-          <button
-            className="primary"
-            onClick={() => {
-              setShowJournal(false);
-              setCurrent({});
-            }}
-          >
-            <Plus />
-            Добавить авто
-          </button>
-        </div>
+    <div className="workspace">
+      <Navigation section={section} user={user} logout={logout} />
+      <main className="content">
         {message && <p role="alert">{message}</p>}
         {notice && <p role="status">{notice}</p>}
-        {journalError ? (
+        {journalError && (
           <p role="alert">
-            {journalError} <button onClick={refresh}>Повторить</button>
+            {journalError}
+            <button onClick={refresh}>Повторить</button>
           </p>
-        ) : (
-          !!data?.total && (
-            <Overview items={items} open={(id) => openVehicle(id, true)} />
-          )
         )}
-        {!!data?.total && (
-          <div className="toolbar">
-            <div className="input">
-              <Search />
-              <input
-                type="search"
-                placeholder="Марка, модель, VIN или госномер"
-                value={search}
-                onChange={(e) => change(e.target.value)}
-              />
-            </div>
-            <select
-              aria-label="Сортировка"
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
+        {inCar ? (
+          rawID === "new" || String(current?.ID) === rawID ? (
+            <Details
+              key={rawID}
+              items={items}
+              refresh={refresh}
+              journal={view === "journal"}
+              action={action}
+              vehicle={rawID === "new" ? {} : current}
+              close={back}
+              done={(m) => {
+                setCurrent(null);
+                change("");
+                setVersion((v) => v + 1);
+                setNotice(m);
+                location.replace("#garage");
               }}
-            >
-              <option value="recent">Сначала изменённые</option>
-              <option value="brand">По марке А–Я</option>
-              <option value="year">Сначала новые</option>
-              <option value="mileage">Сначала больший пробег</option>
-            </select>
-          </div>
-        )}
-        {!data ? (
-          <p>Загрузка…</p>
-        ) : !data.count ? (
-          <div className="empty">
-            <CarFront size={64} />
-            <h2>{data.total ? "Ничего не найдено" : "В гараже пока пусто"}</h2>
-            {data.total ? (
-              <button onClick={() => change("")}>Сбросить поиск</button>
-            ) : (
-              <p>
-                Добавьте первый автомобиль, чтобы сохранить его данные и фото.
-              </p>
-            )}
-          </div>
+            />
+          ) : message ? (
+            <button onClick={back}>В гараж</button>
+          ) : (
+            <p>Загрузка…</p>
+          )
+        ) : section === "profile" ? (
+          <Profile
+            user={user}
+            total={data?.total ?? "…"}
+            items={items}
+            logout={logout}
+            sort={sort}
+            changeSort={changeSort}
+          />
+        ) : section !== "garage" ? (
+          <Activity
+            key={section}
+            service={section === "service"}
+            items={items}
+          />
         ) : (
-          <div className="cards">
-            {data.items.map((v) => (
-              <button
-                className="card"
-                key={v.ID}
-                onClick={() => openVehicle(v.ID)}
-              >
-                <Photo vehicle={v} />
-                <section>
-                  <h3>
-                    {v.Brand} {v.Model}
-                  </h3>
-                  <p>
-                    {v.Year} г. <Gauge /> {v.Mileage.toLocaleString("ru")} км
-                  </p>
-                  <div className="row">
-                    <b>{v.Plate}</b>
-                    <ChevronRight />
-                  </div>
-                </section>
+          <>
+            <div className="row heading">
+              <h1>
+                Мой гараж <small>{data?.total}</small>
+              </h1>
+              <button className="primary" onClick={() => openVehicle("new")}>
+                <Plus />
+                Добавить авто
               </button>
-            ))}
-          </div>
-        )}
-        {data?.count > 20 && (
-          <footer>
-            <button
-              disabled={data.page === 1}
-              onClick={() => setPage(data.page - 1)}
-            >
-              <ChevronLeft />
-            </button>
-            {data.page} из {Math.ceil(data.count / 20)}
-            <button
-              disabled={data.page * 20 >= data.count}
-              onClick={() => setPage(data.page + 1)}
-            >
-              <ChevronRight />
-            </button>
-          </footer>
+            </div>
+            {!!data?.total && !journalError && (
+              <Overview items={items} open={(id) => openVehicle(id, true)} />
+            )}
+            {!!data?.total && (
+              <div className="toolbar">
+                <div className="input">
+                  <Search />
+                  <input
+                    type="search"
+                    placeholder="Марка, модель, VIN или госномер"
+                    value={search}
+                    onChange={(e) => change(e.target.value)}
+                  />
+                </div>
+                <Sort value={sort} change={changeSort} />
+              </div>
+            )}
+            {!data ? (
+              <p>Загрузка…</p>
+            ) : !data.count ? (
+              <div className="empty">
+                <CarFront size={64} />
+                <h2>
+                  {data.total ? "Ничего не найдено" : "В гараже пока пусто"}
+                </h2>
+                {data.total ? (
+                  <button onClick={() => change("")}>Сбросить поиск</button>
+                ) : (
+                  <p>
+                    Добавьте первый автомобиль, чтобы сохранить его данные и
+                    фото.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="cards">
+                {data.items.map((v) => (
+                  <button
+                    className="card"
+                    key={v.ID}
+                    onClick={() => openVehicle(v.ID)}
+                  >
+                    <Photo vehicle={v} />
+                    <section>
+                      <h3>
+                        {v.Brand} {v.Model}
+                      </h3>
+                      <p>
+                        {v.Year} г. <Gauge /> {v.Mileage.toLocaleString("ru")}{" "}
+                        км
+                      </p>
+                      <div className="row">
+                        <b>{v.Plate}</b>
+                        <ChevronRight />
+                      </div>
+                    </section>
+                  </button>
+                ))}
+              </div>
+            )}
+            {data?.count > 20 && (
+              <footer>
+                <button
+                  disabled={data.page === 1}
+                  onClick={() => setPage(data.page - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                {data.page} из {Math.ceil(data.count / 20)}
+                <button
+                  disabled={data.page * 20 >= data.count}
+                  onClick={() => setPage(data.page + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </footer>
+            )}
+          </>
         )}
       </main>
-      {current && (
-        <Details
-          items={items}
-          refresh={refresh}
-          showJournal={showJournal}
-          vehicle={current}
-          close={() => setCurrent(null)}
-          done={(m) => {
-            setCurrent(null);
-            change("");
-            setVersion(version + 1);
-            setNotice(m);
-          }}
-        />
-      )}
-    </>
+    </div>
   );
 }

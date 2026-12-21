@@ -232,7 +232,7 @@ function EntryForm({ initial, vehicle, cancel, persist, busy }) {
           />
         </label>
         <label>
-          {planned ? "Порог, км" : "Пробег, км"}
+          {planned ? "Пробег следующего ТО, км" : "Пробег, км"}
           <input
             name="Mileage"
             type="number"
@@ -281,8 +281,14 @@ function EntryForm({ initial, vehicle, cancel, persist, busy }) {
   );
 }
 
-export default function Journal({ vehicle, items, refresh }) {
-  const [editing, edit] = useState(null),
+export default function Journal({ vehicle, items, refresh, action }) {
+  const [editing, edit] = useState(
+      action === "plan"
+        ? { Kind: "plan" }
+        : action === "expense"
+          ? { Kind: "fuel", Mileage: vehicle.Mileage }
+          : null,
+    ),
     [removing, remove] = useState(null),
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
@@ -303,6 +309,7 @@ export default function Journal({ vehicle, items, refresh }) {
       remove(null);
       setFilter("");
       await refresh();
+      if (action) location.replace("#car/" + vehicle.ID + "/journal");
     } catch (e) {
       fail(e.message);
     } finally {
@@ -391,7 +398,11 @@ export default function Journal({ vehicle, items, refresh }) {
         <EntryForm
           initial={editing}
           vehicle={vehicle}
-          cancel={() => start(null)}
+          cancel={() =>
+            action
+              ? location.replace("#car/" + vehicle.ID + "/journal")
+              : start(null)
+          }
           busy={busy}
           persist={persist}
         />
@@ -441,3 +452,5 @@ export default function Journal({ vehicle, items, refresh }) {
     </div>
   );
 }
+
+export { categories, icons, money, date, sum, month, plans, Target, priority };

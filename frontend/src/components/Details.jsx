@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { X, Camera, Trash2, Pencil } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { ArrowLeft, Camera, Trash2, Pencil } from "lucide-react";
 import Photo from "./Photo";
 import Journal from "./Journal";
 import api from "../api";
@@ -23,9 +23,9 @@ export default function Details({
   done,
   items,
   refresh,
-  showJournal,
+  journal,
+  action,
 }) {
-  const [journal, setJournal] = useState(showJournal);
   const [vin, setVin] = useState(vehicle.VIN || "");
   const [preview, setPreview] = useState("");
   const vinError = /[^A-HJ-NPR-Z0-9]/.test(vin)
@@ -43,12 +43,7 @@ export default function Details({
     [message, setMessage] = useState(""),
     [isBusy, setBusy] = useState(false),
     [isDeleting, setDeleting] = useState(false);
-  const dialogRef = useRef(null);
-  useEffect(() => {
-    const modal = dialogRef.current;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+  const path = "#car/" + vehicle.ID;
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -86,7 +81,10 @@ export default function Details({
     }
   }
   return (
-    <dialog ref={dialogRef} onCancel={close}>
+    <article className="vehicle-page">
+      <button className="back" onClick={close}>
+        <ArrowLeft />В гараж
+      </button>
       <div className="row">
         <h2>
           {isDeleting
@@ -97,22 +95,37 @@ export default function Details({
                 : "Новый автомобиль"
               : vehicle.Brand + " " + vehicle.Model}
         </h2>
-        <button onClick={close} aria-label="Закрыть">
-          <X />
-        </button>
+        {isEditing && vehicle.ID && (
+          <button
+            onClick={() => {
+              setEditing(false);
+              setMessage("");
+              setVin(vehicle.VIN);
+              setPreview("");
+            }}
+          >
+            Отмена
+          </button>
+        )}
       </div>
       {!isEditing && !isDeleting && (
         <nav className="tabs">
-          <button aria-pressed={!journal} onClick={() => setJournal(false)}>
+          <button
+            aria-pressed={!journal}
+            onClick={() => (location.hash = path)}
+          >
             Автомобиль
           </button>
-          <button aria-pressed={journal} onClick={() => setJournal(true)}>
+          <button
+            aria-pressed={journal}
+            onClick={() => (location.hash = path + "/journal")}
+          >
             Журнал
           </button>
         </nav>
       )}
       {isDeleting ? (
-        <>
+        <div className="surface confirmation">
           <p>
             {vehicle.Brand} {vehicle.Model} · {vehicle.Plate} исчезнет из
             гаража. Восстановить запись через приложение нельзя.
@@ -123,9 +136,9 @@ export default function Details({
               Удалить
             </button>
           </div>
-        </>
+        </div>
       ) : isEditing ? (
-        <form onSubmit={submit}>
+        <form className="surface vehicle-editor" onSubmit={submit}>
           <div className="fields">
             {Object.entries(fields).map(([k, name], i) =>
               k === "VIN" ? (
@@ -207,29 +220,59 @@ export default function Details({
           </button>
         </form>
       ) : journal ? (
-        <Journal vehicle={vehicle} items={items} refresh={refresh} />
+        <div className="surface journal-page">
+          <Journal
+            key={action || "list"}
+            action={action}
+            vehicle={vehicle}
+            items={items}
+            refresh={refresh}
+          />
+        </div>
       ) : (
         <>
-          <Photo vehicle={vehicle} />
-          <dl>
-            {Object.entries(fields).map(([k, name]) => (
-              <div key={k}>
-                <dt>{name}</dt>
-                <dd>
-                  {k === "Mileage"
-                    ? vehicle[k].toLocaleString("ru")
-                    : vehicle[k] || "—"}
-                </dd>
+          <div className="specs">
+            <section className="surface photo-panel">
+              <Photo vehicle={vehicle} />
+              <div className="row">
+                <b>{vehicle.Plate}</b>
+                <strong>{vehicle.Mileage.toLocaleString("ru")} км</strong>
               </div>
-            ))}
-          </dl>
+            </section>
+            <section className="surface">
+              <h3>Характеристики</h3>
+              <dl>
+                {Object.entries(fields)
+                  .filter(
+                    ([k]) =>
+                      !["Brand", "Model", "Plate", "Mileage"].includes(k),
+                  )
+                  .map(([k, name]) => (
+                    <div key={k}>
+                      <dt>{name}</dt>
+                      <dd>
+                        {k === "Mileage"
+                          ? vehicle[k].toLocaleString("ru")
+                          : vehicle[k] || "—"}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </section>
+          </div>
           <p>Обновлено {new Date(vehicle.UpdatedAt).toLocaleString("ru")}</p>
           <div className="row">
             <button className="danger" onClick={() => setDeleting(true)}>
               <Trash2 />
               Удалить
             </button>
-            <button className="primary" onClick={() => setEditing(true)}>
+            <button
+              className="primary"
+              onClick={() => {
+                setEditing(true);
+                window.scrollTo(0, 0);
+              }}
+            >
               <Pencil />
               Изменить
             </button>
@@ -237,6 +280,6 @@ export default function Details({
         </>
       )}
       {message && <p role="alert">{message}</p>}
-    </dialog>
+    </article>
   );
 }

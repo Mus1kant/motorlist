@@ -11,16 +11,16 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"motorlist/backend"
 	"os"
 	"path/filepath"
-	"registry"
 	"strconv"
 	"strings"
 	"time"
 )
 
 type car struct {
-	registry.Card         `gorm:"embedded"`
+	motorlist.Card        `gorm:"embedded"`
 	ID, Version           int64
 	Color, BodyType, Fuel string
 	UpdatedAt             time.Time
@@ -37,13 +37,13 @@ func list(c *gin.Context) {
 		fail(c, 500, "Не удалось получить список")
 		return
 	}
-	rows := make([]registry.Row, len(cars))
+	rows := make([]motorlist.Row, len(cars))
 	byID := map[int64]int{}
 	for i, v := range cars {
-		rows[i] = registry.Row{Card: v.Card, ID: v.ID, Owner: owner}
+		rows[i] = motorlist.Row{Card: v.Card, ID: v.ID, Owner: owner}
 		byID[v.ID] = i
 	}
-	ids := registry.Search(rows, owner, c.Query("q"))
+	ids := motorlist.Search(rows, owner, c.Query("q"))
 	page, _ := strconv.Atoi(c.Query("page"))
 	page = max(1, min(page, (len(ids)+19)/20))
 	out := []car{}
@@ -92,7 +92,7 @@ func save(c *gin.Context) {
 		fail(c, 400, "Проверьте числа и размер фотографии")
 		return
 	}
-	clean, field := registry.Prepare(v.Card, time.Now().Year())
+	clean, field := motorlist.Prepare(v.Card, time.Now().Year())
 	if field != "" {
 		fail(c, 400, invalid[field])
 		return

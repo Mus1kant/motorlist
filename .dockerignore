@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!go.mod
+!go.sum
+!backend/
+!backend/**
+!frontend/
+!frontend/*.json
+!frontend/*.yaml
+!frontend/*.jsx
+!frontend/*.html
+!frontend/*.css
+!frontend/*.png
+frontend/node_modules
+frontend/dist
+**/.env*
+**/.local

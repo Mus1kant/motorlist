@@ -1,4 +1,4 @@
-module registry
+module motorlist
 
 go 1.26.0
 

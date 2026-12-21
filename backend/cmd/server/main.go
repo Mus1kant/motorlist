@@ -133,8 +133,8 @@ func router() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.SetTrustedProxies(nil)
-	r.Static("/assets", "dist/assets")
-	r.GET("/", func(c *gin.Context) { c.File("dist/index.html") })
+	r.Static("/assets", "frontend/dist/assets")
+	r.GET("/", func(c *gin.Context) { c.File("frontend/dist/index.html") })
 	api := r.Group("/api", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		c.Header("X-Content-Type-Options", "nosniff")
@@ -182,6 +182,10 @@ func main() {
 	if err := os.MkdirAll(folder, 0700); err != nil {
 		log.Fatal(err)
 	}
-	server := http.Server{Addr: "127.0.0.1:8086", Handler: router(), ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second}
+	addr := os.Getenv("LISTEN_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8086"
+	}
+	server := http.Server{Addr: addr, Handler: router(), ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

@@ -1,0 +1,426 @@
+body {
+  background: #f4f5f7;
+  color: #202329;
+}
+header .account button {
+  border: 1px solid #e6e7ea;
+}
+.login aside {
+  background-image:
+    linear-gradient(180deg, #100b0840, transparent 46%, #0d0906e8),
+    url("./cover.png");
+}
+.login form .primary,
+.primary {
+  background: #dc470e;
+  box-shadow: 0 3px 6px #b33a1015;
+}
+main {
+  padding-top: 38px;
+}
+main h1 small {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 20px;
+  padding: 4px 11px;
+  background: #e6e8ec;
+  font-size: 16px;
+  color: #535862;
+}
+select {
+  font: inherit;
+  font-size: 14px;
+  background: white;
+  color: inherit;
+  min-width: 0;
+  border: 1px solid #dadbdf;
+  border-radius: 10px;
+  padding: 11px;
+  cursor: pointer;
+}
+.overview {
+  display: grid;
+  grid-template-columns: 1fr 1.14fr;
+  gap: 20px;
+  margin-top: 26px;
+}
+.overview section {
+  min-width: 0;
+  border-radius: 20px;
+  padding: 22px 24px;
+  box-shadow: 0 3px 12px #24272b06;
+}
+.spending {
+  background: linear-gradient(120deg, #1d2027, #323844);
+  color: white;
+  align-content: center;
+}
+.spending select {
+  border: 1px solid #ffffff42;
+  color: white;
+  background: #333944;
+  padding: 7px;
+  max-width: 60%;
+}
+.spending h2 {
+  margin: 14px 0;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.spending p {
+  color: #d9dce2;
+  margin-bottom: 0;
+  font-size: 14px;
+}
+.bar {
+  display: flex;
+  gap: 3px;
+  height: 7px;
+  margin: 17px 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.legend,
+.tools,
+.actions,
+.entry-title,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.legend {
+  color: #f5f5f6;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.legend i {
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.service {
+  background: #ff783e;
+}
+.repair {
+  background: #fcbe50;
+}
+.fuel {
+  background: #63d5b9;
+}
+.other {
+  background: #aba2fa;
+}
+.upcoming {
+  background: white;
+  border: 1px solid #e4e6eb;
+}
+.upcoming strong svg {
+  color: #d74510;
+  margin-right: 6px;
+  width: 20px;
+}
+.upcoming > button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  font-size: 14px;
+  border-top: 1px solid #eee;
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-radius: 0;
+}
+.upcoming p {
+  font-size: 15px;
+  max-width: 48ch;
+}
+.upcoming .row button {
+  font-size: 13px;
+  padding: 4px;
+  color: #bf3709;
+}
+.upcoming button div,
+.entry-title div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.upcoming small,
+.journal small,
+.upcoming span,
+.entry-title span {
+  display: block;
+  color: #686970;
+  font-weight: 400;
+  font-size: 13px;
+  margin-top: 4px;
+}
+span.overdue,
+span.soon {
+  font-weight: 600;
+  color: #b8380a;
+}
+span.soon {
+  color: #976005;
+}
+.toolbar {
+  margin: 24px 0;
+}
+.toolbar .input {
+  margin: 0;
+}
+.toolbar select {
+  min-height: 53px;
+  padding: 12px;
+}
+.card {
+  box-shadow: 0 3px 8px #11162104;
+}
+.card section .row {
+  border-top: 1px solid #ececef;
+  padding-top: 16px;
+  color: #555a61;
+}
+.card b {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.card section .row svg {
+  color: #c63e0b;
+}
+dialog {
+  width: min(615px, 95vw);
+  padding: 24px 28px;
+}
+dialog > div.row:first-child {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  background: white;
+  padding: 10px 0;
+}
+dialog form input {
+  border-radius: 8px;
+}
+dialog dl {
+  gap: 0 22px;
+}
+dialog dl div {
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+}
+dialog dd {
+  font-weight: 600;
+}
+dialog > p {
+  font-size: 14px;
+}
+.tabs {
+  display: flex;
+  gap: 5px;
+  background: #f1f2f5;
+  border-radius: 12px;
+  padding: 4px;
+  margin: 10px 0 14px;
+}
+.tabs button {
+  flex: 1;
+  font-size: 15px;
+  color: #5a606b;
+}
+.tabs [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 5px #1215221a;
+  color: #202329;
+}
+.fields .vin {
+  grid-column: 1/-1;
+  grid-row: 3;
+}
+.vin input {
+  font-family: Consolas, monospace;
+  letter-spacing: 0.06em;
+}
+.vin input::placeholder {
+  letter-spacing: 0;
+  font-size: 14px;
+}
+.vin .row span,
+#vin-help {
+  font-size: 13px;
+  font-weight: 400;
+  color: #5c6572;
+}
+#vin-help {
+  display: block;
+  margin-top: 5px;
+}
+.vin input[aria-invalid="true"] + span {
+  color: #b72f0b;
+}
+.fields .vin ~ label:last-child {
+  grid-column: 1/-1;
+}
+.upload {
+  border: 1px dashed #c3c6cb;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+}
+.upload input {
+  padding: 5px 0;
+  border: 0;
+  font-size: 14px;
+}
+.upload input::file-selector-button {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #f0f1f4;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.upload img {
+  margin: 0 0 10px;
+  height: 135px;
+}
+button:disabled {
+  cursor: default;
+}
+.tools {
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.tools button {
+  flex: 1;
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 12px;
+}
+.tools button:not(.primary) {
+  border: 1px solid #dcdfe4;
+}
+.journal .summary {
+  margin: 22px 0 12px;
+}
+.journal .summary strong {
+  overflow-wrap: anywhere;
+}
+.journal-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #e9eaed;
+  padding: 16px 0;
+  font-size: 15px;
+}
+.entry-title {
+  min-width: 0;
+}
+.entry-title > svg {
+  color: #d04710;
+  background: #fff0e8;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 11px;
+}
+.actions {
+  gap: 4px;
+  flex-shrink: 0;
+}
+.actions button {
+  color: #666d79;
+  padding: 7px;
+}
+.actions b {
+  margin-right: 5px;
+}
+.actions svg {
+  width: 16px;
+  height: 16px;
+}
+.actions .complete {
+  color: #0a7254;
+  font-size: 13px;
+  background: #e7f7ef;
+  gap: 4px;
+}
+.actions .danger {
+  color: #b52f0a;
+}
+.entry h3 {
+  margin-top: 20px;
+}
+.entry select {
+  width: 100%;
+  margin-top: 6px;
+}
+.entry p {
+  font-size: 14px;
+}
+.entry .primary {
+  margin: 0;
+  width: auto;
+}
+@media (max-width: 760px) {
+  .overview {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .overview section {
+    padding: 17px;
+  }
+  .spending h2 {
+    font-size: 28px;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 16px 0;
+  }
+  .toolbar select {
+    min-height: 40px;
+    width: 100%;
+  }
+  dialog {
+    padding: 14px;
+  }
+  dialog > div.row:first-child {
+    top: -14px;
+  }
+  dialog h2 {
+    font-size: 21px;
+  }
+  .journal-line {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .actions {
+    align-self: flex-end;
+  }
+  .entry .fields {
+    display: block;
+  }
+  .journal .summary {
+    flex-wrap: wrap;
+  }
+  .fields .vin input {
+    font-size: 16px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  main h1 {
+    font-size: 26px;
+  }
+  main .primary {
+    font-size: 14px;
+  }
+  main .row {
+    gap: 7px;
+  }
+}

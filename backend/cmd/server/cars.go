@@ -14,6 +14,7 @@ import (
 	"motorlist/backend"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +45,17 @@ func list(c *gin.Context) {
 		byID[v.ID] = i
 	}
 	ids := motorlist.Search(rows, owner, c.Query("q"))
+	switch c.Query("sort") {
+	case "brand":
+		sort.SliceStable(ids, func(i, j int) bool {
+			a, b := cars[byID[ids[i]]], cars[byID[ids[j]]]
+			return strings.ToLower(a.Brand+" "+a.Model) < strings.ToLower(b.Brand+" "+b.Model)
+		})
+	case "mileage":
+		sort.SliceStable(ids, func(i, j int) bool { return *cars[byID[ids[i]]].Mileage > *cars[byID[ids[j]]].Mileage })
+	case "year":
+		sort.SliceStable(ids, func(i, j int) bool { return cars[byID[ids[i]]].Year > cars[byID[ids[j]]].Year })
+	}
 	page, _ := strconv.Atoi(c.Query("page"))
 	page = max(1, min(page, (len(ids)+19)/20))
 	out := []car{}

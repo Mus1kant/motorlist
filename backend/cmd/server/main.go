@@ -158,6 +158,10 @@ func router() *gin.Engine {
 		c.JSON(200, true)
 	})
 	api.GET("/cars", list)
+	api.GET("/journal", journal)
+	api.POST("/cars/:id/journal", writeEntry)
+	api.PUT("/cars/:id/journal/:record", writeEntry)
+	api.DELETE("/cars/:id/journal/:record", writeEntry)
 	api.GET("/cars/:id", one)
 	api.GET("/cars/:id/photo", photo)
 	api.POST("/cars", save)
@@ -179,6 +183,9 @@ func connect(url string) *gorm.DB {
 func main() {
 	gin.SetMode(gin.ReleaseMode)
 	db = connect(os.Getenv("DATABASE_URL"))
+	if err := db.Exec(journalDDL).Error; err != nil {
+		log.Fatal("Cannot initialize journal: ", err)
+	}
 	if err := os.MkdirAll(folder, 0700); err != nil {
 		log.Fatal(err)
 	}

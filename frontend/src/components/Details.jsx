@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Camera, Trash2, Pencil } from "lucide-react";
 import Photo from "./Photo";
+import Journal from "./Journal";
 import api from "../api";
 
 const fields = {
@@ -16,7 +17,28 @@ const fields = {
   Power: "Мощность, л. с.",
 };
 const numbers = ["Year", "Mileage", "Power"];
-export default function Details({ vehicle, close, done }) {
+export default function Details({
+  vehicle,
+  close,
+  done,
+  items,
+  refresh,
+  showJournal,
+}) {
+  const [journal, setJournal] = useState(showJournal);
+  const [vin, setVin] = useState(vehicle.VIN || "");
+  const [preview, setPreview] = useState("");
+  const vinError = /[^A-HJ-NPR-Z0-9]/.test(vin)
+    ? "Только латиница и цифры, без I, O и Q"
+    : vin.length !== 17
+      ? "Нужно 17 символов"
+      : "";
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
   const [isEditing, setEditing] = useState(!vehicle.ID),
     [message, setMessage] = useState(""),
     [isBusy, setBusy] = useState(false),
@@ -79,6 +101,16 @@ export default function Details({ vehicle, close, done }) {
           <X />
         </button>
       </div>
+      {!isEditing && !isDeleting && (
+        <nav className="tabs">
+          <button aria-pressed={!journal} onClick={() => setJournal(false)}>
+            Автомобиль
+          </button>
+          <button aria-pressed={journal} onClick={() => setJournal(true)}>
+            Журнал
+          </button>
+        </nav>
+      )}
       {isDeleting ? (
         <>
           <p>
@@ -95,32 +127,87 @@ export default function Details({ vehicle, close, done }) {
       ) : isEditing ? (
         <form onSubmit={submit}>
           <div className="fields">
-            {Object.entries(fields).map(([k, name], i) => (
-              <label key={k}>
-                {name}
-                {i < 6 ? " *" : ""}
-                <input
-                  name={k}
-                  defaultValue={vehicle[k] ?? ""}
-                  required={i < 6}
-                  type={numbers.includes(k) ? "number" : "text"}
-                  min={k === "Year" ? 1886 : 0}
-                  max={k === "Year" ? new Date().getFullYear() : undefined}
-                  step={k === "Power" ? "any" : 1}
-                  maxLength={k === "VIN" ? 17 : 120}
-                />
-              </label>
-            ))}
+            {Object.entries(fields).map(([k, name], i) =>
+              k === "VIN" ? (
+                <label className="vin" key={k}>
+                  <span className="row">
+                    VIN *<span>{vin.length} / 17</span>
+                  </span>
+                  <input
+                    name="VIN"
+                    required
+                    value={vin}
+                    autoComplete="off"
+                    placeholder="Например, WBSJF0C05PBL12345"
+                    onChange={(e) =>
+                      setVin(
+                        e.target.value
+                          .replace(/\s/g, "")
+                          .replace(/[a-z]/g, (c) => c.toUpperCase()),
+                      )
+                    }
+                    aria-invalid={Boolean(vin && vinError)}
+                    aria-describedby="vin-help"
+                  />
+                  <span id="vin-help">
+                    {vin
+                      ? vinError || "Формат верный"
+                      : "17 символов без I, O и Q"}
+                  </span>
+                </label>
+              ) : (
+                <label key={k}>
+                  {name}
+                  {i < 6 ? " *" : ""}
+                  <input
+                    name={k}
+                    defaultValue={vehicle[k] ?? ""}
+                    required={i < 6}
+                    type={numbers.includes(k) ? "number" : "text"}
+                    min={k === "Year" ? 1886 : 0}
+                    max={k === "Year" ? new Date().getFullYear() : undefined}
+                    step={k === "Power" ? "any" : 1}
+                    maxLength={120}
+                  />
+                </label>
+              ),
+            )}
           </div>
-          <label>
+          <label className="upload">
+            {preview ? (
+              <img src={preview} alt="Предпросмотр" />
+            ) : (
+              vehicle.Photo && <Photo vehicle={vehicle} />
+            )}
             <Camera /> {vehicle.Photo ? "Заменить фото" : "Фотография"} · JPEG
             или PNG до 5 МиБ
-            <input type="file" name="photo" accept="image/jpeg,image/png" />
+            <input
+              type="file"
+              name="photo"
+              accept="image/jpeg,image/png"
+              onChange={(e) => {
+                const file = e.target.files[0];
+                setMessage("");
+                setPreview("");
+                if (!file) return;
+                if (
+                  file.size > 5 * 1024 * 1024 ||
+                  !["image/jpeg", "image/png"].includes(file.type)
+                ) {
+                  setMessage("Выберите JPEG или PNG до 5 МиБ");
+                  e.target.value = "";
+                  return;
+                }
+                setPreview(URL.createObjectURL(file));
+              }}
+            />
           </label>
-          <button disabled={isBusy} className="primary">
+          <button disabled={isBusy || Boolean(vinError)} className="primary">
             {isBusy ? "Сохранение…" : "Сохранить"}
           </button>
         </form>
+      ) : journal ? (
+        <Journal vehicle={vehicle} items={items} refresh={refresh} />
       ) : (
         <>
           <Photo vehicle={vehicle} />
@@ -128,7 +215,11 @@ export default function Details({ vehicle, close, done }) {
             {Object.entries(fields).map(([k, name]) => (
               <div key={k}>
                 <dt>{name}</dt>
-                <dd>{vehicle[k] ?? "—"}</dd>
+                <dd>
+                  {k === "Mileage"
+                    ? vehicle[k].toLocaleString("ru")
+                    : vehicle[k] || "—"}
+                </dd>
               </div>
             ))}
           </dl>

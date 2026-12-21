@@ -11,9 +11,32 @@ import {
 import Logo from "./Logo";
 import Photo from "./Photo";
 import Details from "./Details";
+import { Overview } from "./Journal";
 import api from "../api";
 
 export default function Garage({ user, exit }) {
+  const [sort, setSort] = useState("recent");
+  const [items, setItems] = useState([]);
+  const [journalError, setJournalError] = useState("");
+  const [showJournal, setShowJournal] = useState(false);
+  async function refresh() {
+    try {
+      const records = await api("journal");
+      setItems(records);
+      setJournalError("");
+    } catch (e) {
+      setJournalError(e.message);
+    }
+  }
+  async function openVehicle(id, journal = false) {
+    try {
+      const v = await api("cars/" + id);
+      setShowJournal(journal);
+      setCurrent(v);
+    } catch (e) {
+      setMessage(e.message);
+    }
+  }
   const [search, setSearch] = useState(""),
     [page, setPage] = useState(1),
     [data, setData] = useState(null),
@@ -22,10 +45,20 @@ export default function Garage({ user, exit }) {
     [message, setMessage] = useState(""),
     [notice, setNotice] = useState("");
   useEffect(() => {
+    refresh();
+  }, [version]);
+  useEffect(() => {
     let active = true;
     const timer = setTimeout(
       () =>
-        api("cars?q=" + encodeURIComponent(search) + "&page=" + page)
+        api(
+          "cars?q=" +
+            encodeURIComponent(search) +
+            "&page=" +
+            page +
+            "&sort=" +
+            sort,
+        )
           .then((x) => {
             if (active) {
               setData(x);
@@ -39,7 +72,7 @@ export default function Garage({ user, exit }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [search, page, version]);
+  }, [search, page, version, sort]);
   useEffect(() => {
     const t = setTimeout(() => setNotice(""), 3500);
     return () => clearTimeout(t);
@@ -74,22 +107,52 @@ export default function Garage({ user, exit }) {
           <h1>
             Мой гараж <small>{data?.total}</small>
           </h1>
-          <button className="primary" onClick={() => setCurrent({})}>
+          <button
+            className="primary"
+            onClick={() => {
+              setShowJournal(false);
+              setCurrent({});
+            }}
+          >
             <Plus />
             Добавить авто
           </button>
         </div>
         {message && <p role="alert">{message}</p>}
         {notice && <p role="status">{notice}</p>}
+        {journalError ? (
+          <p role="alert">
+            {journalError} <button onClick={refresh}>Повторить</button>
+          </p>
+        ) : (
+          !!data?.total && (
+            <Overview items={items} open={(id) => openVehicle(id, true)} />
+          )
+        )}
         {!!data?.total && (
-          <div className="input">
-            <Search />
-            <input
-              type="search"
-              placeholder="Марка, модель, VIN или госномер"
-              value={search}
-              onChange={(e) => change(e.target.value)}
-            />
+          <div className="toolbar">
+            <div className="input">
+              <Search />
+              <input
+                type="search"
+                placeholder="Марка, модель, VIN или госномер"
+                value={search}
+                onChange={(e) => change(e.target.value)}
+              />
+            </div>
+            <select
+              aria-label="Сортировка"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="recent">Сначала изменённые</option>
+              <option value="brand">По марке А–Я</option>
+              <option value="year">Сначала новые</option>
+              <option value="mileage">Сначала больший пробег</option>
+            </select>
           </div>
         )}
         {!data ? (
@@ -112,11 +175,7 @@ export default function Garage({ user, exit }) {
               <button
                 className="card"
                 key={v.ID}
-                onClick={() =>
-                  api("cars/" + v.ID)
-                    .then(setCurrent)
-                    .catch((e) => setMessage(e.message))
-                }
+                onClick={() => openVehicle(v.ID)}
               >
                 <Photo vehicle={v} />
                 <section>
@@ -126,7 +185,10 @@ export default function Garage({ user, exit }) {
                   <p>
                     {v.Year} г. <Gauge /> {v.Mileage.toLocaleString("ru")} км
                   </p>
-                  <b>{v.Plate}</b>
+                  <div className="row">
+                    <b>{v.Plate}</b>
+                    <ChevronRight />
+                  </div>
                 </section>
               </button>
             ))}
@@ -152,6 +214,9 @@ export default function Garage({ user, exit }) {
       </main>
       {current && (
         <Details
+          items={items}
+          refresh={refresh}
+          showJournal={showJournal}
           vehicle={current}
           close={() => setCurrent(null)}
           done={(m) => {

@@ -3,9 +3,10 @@ const assert=require('node:assert/strict')
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
- const url='http://127.0.0.1:8086',p=await browser.newPage({viewport:{width:1366,height:850}})
+ const url=process.env.MOTORLIST_TEST_URL || 'http://127.0.0.1:8086',p=await browser.newPage({viewport:{width:1366,height:850}})
  p.setDefaultTimeout(5500)
- p.on('pageerror',console.error)
+ const pageErrors=[]
+ p.on('pageerror',e=>pageErrors.push(e.message))
  const pass=crypto.randomUUID(),email='test-'+crypto.randomUUID()+'@example.org'
  const click=t=>p.getByRole('button',{name:t,exact:true}).click()
  const fill=(k,v)=>p.locator('[name="'+k+'"]').fill(v)
@@ -39,7 +40,11 @@ const assert=require('node:assert/strict')
  for(const [q,n] of [['лаД',1],['а123вс',1],['XTA',1],['none',0]]){
  const res=await p.request.get(url+'/api/cars?q='+encodeURIComponent(q));assert.equal((await res.json()).count,n)
  }
- console.log('PASS update and search')
+ await p.getByRole('searchbox').fill('нет совпадений')
+ await p.getByText('Ничего не найдено').waitFor()
+ await click('Сбросить поиск')
+ await p.waitForSelector('.card img')
+ console.log('PASS update, search and reset')
  await p.setViewportSize({width:390,height:844});await snap('mobile')
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.locator('.card').click();await click('Удалить');await click('Удалить')
@@ -49,6 +54,7 @@ const assert=require('node:assert/strict')
  await click('Выйти');await fill('Email',email);await fill('Password',pass)
  assert.equal((await req.get(url+'/api/me',{headers:{Cookie:'garage='+cookie.value}})).status(),401)
  await click('Войти');await p.getByText('В гараже пока пусто').waitFor()
+ assert.deepEqual(pageErrors,[])
  console.log('PASS mobile layout, soft deletion, logout, session revocation and login')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

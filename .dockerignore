@@ -5,6 +5,8 @@
 !backend/
 !backend/**
 !frontend/
+!frontend/src/
+!frontend/src/**
 !frontend/*.json
 !frontend/*.yaml
 !frontend/*.jsx

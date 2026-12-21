@@ -77,7 +77,7 @@ func auth(c *gin.Context) {
 			fail(c, 500, "Ошибка регистрации")
 			return
 		}
-		res := db.Raw("INSERT INTO registry.users(email,password_hash) VALUES (?,?) ON CONFLICT DO NOTHING RETURNING id,email", email, string(pw)).Scan(&u)
+		res := db.Raw("INSERT INTO registry.users(email,password_hash) VALUES ( ?, ?) ON CONFLICT DO NOTHING RETURNING id,email", email, string(pw)).Scan(&u)
 		if res.Error != nil {
 			fail(c, 500, "Ошибка базы данных")
 			return
@@ -102,7 +102,7 @@ func auth(c *gin.Context) {
 		limit.Unlock()
 	}
 	token := key() + key()
-	if db.Exec("INSERT INTO registry.sessions(token_hash,user_id) VALUES (?,?)", hash(token), u.ID).Error != nil {
+	if db.Exec("INSERT INTO registry.sessions(token_hash,user_id) VALUES ( ?, ?)", hash(token), u.ID).Error != nil {
 		fail(c, 500, "Не удалось создать сессию")
 		return
 	}

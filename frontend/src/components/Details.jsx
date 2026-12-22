@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, Camera, Trash2, Pencil } from "lucide-react";
+import Gallery from "./Gallery";
 import Photo from "./Photo";
 import Journal from "./Journal";
 import Statistics from "./Statistics";
@@ -294,6 +295,7 @@ export default function Details({
               Изменить
             </button>
           </div>
+          <Gallery vehicle={vehicle} />
         </>
       )}
       {message && <p role="alert">{message}</p>}

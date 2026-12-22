@@ -11,6 +11,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"mime/multipart"
 	"motorlist/backend"
 	"os"
 	"path/filepath"
@@ -98,6 +99,30 @@ func remove(c *gin.Context) {
 
 var invalid = map[string]string{"brand": "Укажите марку", "model": "Укажите модель", "year": "Год должен быть от 1886 до текущего", "vin": "VIN должен содержать 17 латинских букв и цифр без I, O и Q", "plate": "Укажите госномер", "mileage": "Пробег должен быть целым числом от 0", "power": "Мощность должна быть больше нуля"}
 
+func readPhoto(c *gin.Context, f *multipart.FileHeader) ([]byte, string) {
+	if f.Size > 5<<20 {
+		fail(c, 400, "Фото больше 5 МиБ")
+		return nil, ""
+	}
+	file, e := f.Open()
+	if e != nil {
+		fail(c, 400, "Ошибка чтения фото")
+		return nil, ""
+	}
+	defer file.Close()
+	data, e := io.ReadAll(file)
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if e != nil || err != nil || (format != "jpeg" && format != "png") || int64(cfg.Width)*int64(cfg.Height) > 25000000 {
+		fail(c, 400, "Выберите JPEG или PNG до 25 Мп")
+		return nil, ""
+	}
+	if _, _, e = image.Decode(bytes.NewReader(data)); e != nil {
+		fail(c, 400, "Фотография повреждена")
+		return nil, ""
+	}
+	return data, "image/" + format
+
+}
 func save(c *gin.Context) {
 	var v car
 	if c.Request.ParseMultipartForm(6<<20) != nil || json.Unmarshal([]byte(c.PostForm("data")), &v) != nil {
@@ -117,27 +142,10 @@ func save(c *gin.Context) {
 	var name, old, mime string
 	var data []byte
 	if f, err := c.FormFile("photo"); err == nil {
-		if f.Size > 5<<20 {
-			fail(c, 400, "Фото больше 5 МиБ")
+		data, mime = readPhoto(c, f)
+		if data == nil {
 			return
 		}
-		file, e := f.Open()
-		if e != nil {
-			fail(c, 400, "Ошибка чтения фото")
-			return
-		}
-		defer file.Close()
-		data, e = io.ReadAll(file)
-		cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-		if e != nil || err != nil || (format != "jpeg" && format != "png") || int64(cfg.Width)*int64(cfg.Height) > 25000000 {
-			fail(c, 400, "Выберите JPEG или PNG до 25 Мп")
-			return
-		}
-		if _, _, e = image.Decode(bytes.NewReader(data)); e != nil {
-			fail(c, 400, "Фотография повреждена")
-			return
-		}
-		mime = "image/" + format
 		name = key()
 		if os.WriteFile(filepath.Join(folder, name), data, 0600) != nil {
 			fail(c, 500, "Не удалось записать фото")

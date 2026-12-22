@@ -73,6 +73,9 @@ function MileageChart({ points }) {
   );
 }
 export default function Statistics({ vehicle, items, update }) {
+  const [from, start] = useState(""),
+    [to, end] = useState("");
+  const inPeriod = (e) => (!from || e.Date >= from) && (!to || e.Date <= to);
   const [readings, set] = useState(null),
     [error, fail] = useState("");
   useEffect(() => {
@@ -91,7 +94,7 @@ export default function Statistics({ vehicle, items, update }) {
     volume,
     covered,
     conflict,
-  } = metrics(items, readings, vehicle.ID);
+  } = metrics(items.filter(inPeriod), readings.filter(inPeriod), vehicle.ID);
   const cards = [
     [Gauge, "Пройдено", distance ? km(distance) : "—", "По показаниям"],
     [
@@ -118,6 +121,42 @@ export default function Statistics({ vehicle, items, update }) {
   ];
   return (
     <div className="stats">
+      <div className="filters">
+        <label>
+          С даты
+          <input
+            type="date"
+            value={from}
+            onChange={(e) => start(e.target.value)}
+          />
+        </label>
+        <label>
+          По дату
+          <input type="date" value={to} onChange={(e) => end(e.target.value)} />
+        </label>
+        <button
+          onClick={() => {
+            const now = new Intl.DateTimeFormat("sv-SE", {
+              timeZone: "Europe/Moscow",
+            }).format(new Date());
+            start(now.slice(0, 7) + "-01");
+            end(now);
+          }}
+        >
+          Этот месяц
+        </button>
+        <button
+          onClick={() => {
+            start("");
+            end("");
+          }}
+        >
+          Всё время
+        </button>
+      </div>
+      {from && to && from > to && (
+        <p role="alert">Начальная дата позже конечной</p>
+      )}
       <div className="metrics">
         {cards.map(([Icon, title, value, hint]) => (
           <section className="surface" key={title}>
@@ -159,6 +198,7 @@ export default function Statistics({ vehicle, items, update }) {
       </section>
       <section className="surface">
         <h3>История пробега</h3>
+        {!points.length && <p>За выбранный период показаний нет.</p>}
         {points.length > 12 && (
           <p>На графике показаны последние 12 показаний.</p>
         )}

@@ -157,6 +157,7 @@ func router() *gin.Engine {
 		c.SetCookie("garage", "", -1, "/", "", secure, true)
 		c.JSON(200, true)
 	})
+	extras(api)
 	api.GET("/cars", list)
 	api.GET("/journal", journal)
 	api.GET("/readings", readings)
@@ -184,7 +185,7 @@ func connect(url string) *gorm.DB {
 func main() {
 	gin.SetMode(gin.ReleaseMode)
 	db = connect(os.Getenv("DATABASE_URL"))
-	if err := db.Exec(journalDDL).Error; err != nil {
+	if err := db.Exec(journalDDL + "\n" + extrasDDL).Error; err != nil {
 		log.Fatal("Cannot initialize journal: ", err)
 	}
 	if err := os.MkdirAll(folder, 0700); err != nil {

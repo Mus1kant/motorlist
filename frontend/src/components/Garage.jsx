@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { Documents, Warnings } from "./Documents";
 import Navigation from "./Navigation";
 import { Activity, Profile, Sort } from "./Sections";
 import Photo from "./Photo";
@@ -14,7 +15,27 @@ import Details from "./Details";
 import { Overview } from "./Journal";
 import api from "../api";
 
-export default function Garage({ user, exit }) {
+export default function Garage({ user: account, exit }) {
+  const [settings, saveSettings] = useState(null),
+    [docs, setDocs] = useState([]),
+    [docError, docFail] = useState("");
+  const user = { ...account, ...settings };
+  function updateProfile(p) {
+    saveSettings({ ...p, revision: Date.now() });
+  }
+  useEffect(() => {
+    api("profile")
+      .then(updateProfile)
+      .catch((e) => setMessage(e.message));
+  }, []);
+  async function loadDocs() {
+    try {
+      setDocs(await api("documents"));
+      docFail("");
+    } catch (e) {
+      docFail(e.message);
+    }
+  }
   const preference = "motorlist.sort." + user.Email;
   const [sort, setSort] = useState(
     () => localStorage.getItem(preference) || "recent",
@@ -27,7 +48,7 @@ export default function Garage({ user, exit }) {
   const [route, navigate] = useState(location.hash);
   const [, part, rawID, view, action] =
     route.match(
-      /^#(car|expenses|service|profile|garage)(?:\/(new|[0-9]+)(?:\/(journal|stats)(?:\/(plan|expense))?)?)?$/,
+      /^#(car|expenses|service|documents|profile|garage)(?:\/(new|[0-9]+)(?:\/(journal|stats)(?:\/(plan|expense))?)?)?$/,
     ) || [];
   const section = part === "car" || !part ? "garage" : part;
   const inCar = part === "car" && rawID;
@@ -57,6 +78,12 @@ export default function Garage({ user, exit }) {
       active = false;
     };
   }, [rawID, part]);
+  useEffect(() => {
+    loadDocs();
+    // Re-evaluate deadlines locally without extending the server session.
+    const t = setInterval(() => setDocs((current) => [...current]), 60000);
+    return () => clearInterval(t);
+  }, [part]);
   function logout() {
     api("logout", "POST")
       .then(() => {
@@ -125,7 +152,7 @@ export default function Garage({ user, exit }) {
     setPage(1);
   }
   return (
-    <div className="workspace">
+    <div className={user.Dark ? "workspace dark" : "workspace"}>
       <Navigation section={section} user={user} logout={logout} />
       <main className="content">
         {message && <p role="alert">{message}</p>}
@@ -136,6 +163,7 @@ export default function Garage({ user, exit }) {
             <button onClick={refresh}>Повторить</button>
           </p>
         )}
+        {docError && <p role="alert">{docError}</p>}
         {inCar ? (
           rawID === "new" || String(current?.ID) === rawID ? (
             <Details
@@ -160,8 +188,12 @@ export default function Garage({ user, exit }) {
           ) : (
             <p>Загрузка…</p>
           )
+        ) : section === "documents" ? (
+          <Documents docs={docs} refresh={loadDocs} />
         ) : section === "profile" ? (
           <Profile
+            updateProfile={updateProfile}
+            ready={!!settings}
             user={user}
             total={data?.total ?? "…"}
             items={items}
@@ -186,6 +218,7 @@ export default function Garage({ user, exit }) {
                 Добавить авто
               </button>
             </div>
+            <Warnings docs={docs} />
             {!!data?.total && !journalError && (
               <Overview items={items} open={(id) => openVehicle(id, true)} />
             )}

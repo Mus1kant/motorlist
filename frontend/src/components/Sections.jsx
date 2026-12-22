@@ -9,6 +9,8 @@ import {
   Wallet,
   CheckCircle2,
 } from "lucide-react";
+import { Avatar } from "./Navigation";
+import { Preferences, Export } from "./Preferences";
 import api from "../api";
 import {
   categories,
@@ -80,14 +82,10 @@ function Events({ items, empty }) {
   });
 }
 
-export function Activity({ items, service }) {
+export function useVehicles() {
   const [vehicles, setVehicles] = useState(null),
-    [error, setError] = useState(""),
-    [selected, select] = useState(""),
-    [category, filter] = useState(""),
-    [from, start] = useState(""),
-    [to, end] = useState(""),
-    [choose, setChoose] = useState(false);
+    [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
     async function load() {
@@ -106,6 +104,15 @@ export function Activity({ items, service }) {
       active = false;
     };
   }, []);
+  return { vehicles, error };
+}
+export function Activity({ items, service }) {
+  const { vehicles, error } = useVehicles();
+  const [selected, select] = useState(""),
+    [category, filter] = useState(""),
+    [from, start] = useState(""),
+    [to, end] = useState(""),
+    [choose, setChoose] = useState(false);
   const records = items.filter(
     (e) => !selected || String(e.VehicleID) === selected,
   );
@@ -270,6 +277,7 @@ export function Activity({ items, service }) {
                   onChange={(e) => end(e.target.value)}
                 />
               </label>
+              {!service && shown.length > 0 && <Export rows={shown} />}
               {(from || to) && (
                 <button
                   onClick={() => {
@@ -296,15 +304,24 @@ export function Activity({ items, service }) {
   );
 }
 
-export function Profile({ user, total, items, logout, sort, changeSort }) {
+export function Profile({
+  ready,
+  updateProfile,
+  user,
+  total,
+  items,
+  logout,
+  sort,
+  changeSort,
+}) {
   return (
     <>
       <h1>Профиль</h1>
       <section className="surface profile">
         <div className="person">
-          <b>{user.Email[0].toUpperCase()}</b>
+          <Avatar user={user} />
           <div>
-            <small>Электронная почта</small>
+            <small>{user.Name || "Электронная почта"}</small>
             <h3>{user.Email}</h3>
           </div>
         </div>
@@ -328,6 +345,7 @@ export function Profile({ user, total, items, logout, sort, changeSort }) {
           Сортировка в гараже на этом устройстве
           <Sort value={sort} change={changeSort} />
         </label>
+        {ready && <Preferences user={user} saved={updateProfile} />}
         <button className="danger" onClick={logout}>
           <LogOut />
           Выйти из аккаунта

@@ -170,12 +170,23 @@ export function Overview({ items, open }) {
 function EntryForm({ initial, vehicle, cancel, persist, busy }) {
   const [kind, select] = useState(initial.Kind);
   const planned = kind === "plan";
+  const [volume, setVolume] = useState(
+    initial.Milliliters ? initial.Milliliters / 1000 : "",
+  );
+  const [amount, setAmount] = useState(
+    initial.Amount != null ? initial.Amount / 100 : "",
+  );
+  const [full, setFull] = useState(initial.FullTank || false);
+  const fuel = kind === "fuel";
   function submit(event) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     persist({
       ...initial,
       Kind: kind,
+      Milliliters:
+        fuel && volume !== "" ? Math.round(Number(volume) * 1000) : null,
+      FullTank: fuel && full,
       Title: values.Title.trim(),
       Amount: planned ? 0 : Math.round(Number(values.Amount) * 100),
       Date: values.Date || "",
@@ -235,6 +246,7 @@ function EntryForm({ initial, vehicle, cancel, persist, busy }) {
           {planned ? "Пробег следующего ТО, км" : "Пробег, км"}
           <input
             name="Mileage"
+            required={fuel && full}
             type="number"
             min="0"
             max="999999999"
@@ -259,10 +271,51 @@ function EntryForm({ initial, vehicle, cancel, persist, busy }) {
               step="0.01"
               min="0"
               max="999999999.99"
-              defaultValue={initial.Amount != null ? initial.Amount / 100 : ""}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
               placeholder="0,00"
             />
           </label>
+          {fuel && (
+            <div className="fuel-input">
+              <div className="fields">
+                <label>
+                  Объём, л
+                  <input
+                    name="Liters"
+                    type="number"
+                    step="0.001"
+                    min="0.001"
+                    max="9999.999"
+                    required={full}
+                    placeholder="40,00"
+                    value={volume}
+                    onChange={(e) => setVolume(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Цена за литр
+                  <output>
+                    {Number(volume) > 0 && amount !== ""
+                      ? money((amount * 100) / volume)
+                      : "—"}
+                  </output>
+                </label>
+              </div>
+              <label className="tank">
+                <input
+                  type="checkbox"
+                  checked={full}
+                  onChange={(e) => setFull(e.target.checked)}
+                />
+                Заправил до полного бака
+              </label>
+              <p>
+                Для расчёта расхода отмечайте полные баки с пробегом и
+                записывайте литры всех дозаправок.
+              </p>
+            </div>
+          )}
           <p>
             Пробег в журнале сохраняется отдельно. Текущий пробег меняется в
             карточке автомобиля.
@@ -335,6 +388,14 @@ export default function Journal({ vehicle, items, refresh, action }) {
               <small>
                 {categories[e.Kind]} · {date(e.Date)}
                 {e.Mileage != null ? " · " + km(e.Mileage) : ""}
+                {e.Milliliters && (
+                  <>
+                    <br />
+                    {(e.Milliliters / 1000).toLocaleString("ru")} л ·{" "}
+                    {money((e.Amount * 1000) / e.Milliliters)}/л
+                    {e.FullTank ? " · Полный бак" : ""}
+                  </>
+                )}
               </small>
             )}
           </div>

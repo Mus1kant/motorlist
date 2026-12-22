@@ -4,11 +4,16 @@ import "testing"
 
 func TestJournal(t *testing.T) {
 	km := int64(10000)
+	zero := int64(0)
 	for _, tc := range []struct {
 		name  string
 		data  entry
 		valid bool
 	}{
+		{"full tank", entry{Kind: "fuel", Date: "2026-01-02", FullTank: true, Mileage: &km, Milliliters: &km}, true},
+		{"missing mileage", entry{Kind: "fuel", Date: "2026-01-02", FullTank: true, Milliliters: &km}, false},
+		{"zero volume", entry{Kind: "fuel", Date: "2026-01-02", Milliliters: &zero}, false},
+		{"unexpected volume", entry{Kind: "repair", Date: "2026-01-02", Milliliters: &km}, false},
 		{"date", entry{Kind: "plan", Date: "2027-01-02"}, true},
 		{"distance", entry{Kind: "plan", Mileage: &km}, true},
 		{"no threshold", entry{Kind: "plan"}, false},

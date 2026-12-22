@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { ArrowLeft, Camera, Trash2, Pencil } from "lucide-react";
 import Photo from "./Photo";
 import Journal from "./Journal";
+import Statistics from "./Statistics";
 import api from "../api";
 
 const fields = {
@@ -24,6 +25,7 @@ export default function Details({
   items,
   refresh,
   journal,
+  stats,
   action,
 }) {
   const [vin, setVin] = useState(vehicle.VIN || "");
@@ -111,7 +113,7 @@ export default function Details({
       {!isEditing && !isDeleting && (
         <nav className="tabs">
           <button
-            aria-pressed={!journal}
+            aria-pressed={!journal && !stats}
             onClick={() => (location.hash = path)}
           >
             Автомобиль
@@ -121,6 +123,12 @@ export default function Details({
             onClick={() => (location.hash = path + "/journal")}
           >
             Журнал
+          </button>
+          <button
+            aria-pressed={stats}
+            onClick={() => (location.hash = path + "/stats")}
+          >
+            Статистика
           </button>
         </nav>
       )}
@@ -219,6 +227,15 @@ export default function Details({
             {isBusy ? "Сохранение…" : "Сохранить"}
           </button>
         </form>
+      ) : stats ? (
+        <Statistics
+          vehicle={vehicle}
+          items={items}
+          update={() => {
+            setEditing(true);
+            window.scrollTo(0, 0);
+          }}
+        />
       ) : journal ? (
         <div className="surface journal-page">
           <Journal

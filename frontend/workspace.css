@@ -135,8 +135,140 @@
   font-size: 14px;
   margin-bottom: 22px;
 }
+.fuel-input {
+  background: #f5f7fa;
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.fuel-input output {
+  display: block;
+  font-weight: 700;
+  font-size: 19px;
+  padding: 11px 0;
+}
+.entry label.tank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #242b36;
+  cursor: pointer;
+}
+.entry .tank input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #e94c0a;
+  margin: 0;
+  padding: 0;
+  appearance: auto;
+}
+.stats {
+  display: grid;
+  gap: 18px;
+}
+.stats h3,
+.comparison h3 {
+  margin: 0;
+}
+.stats button,
+.stats a {
+  color: #c93c04;
+  font-weight: 600;
+}
+.stats .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stats p {
+  line-height: 1.55;
+  font-size: 14px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.metrics .surface {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.metrics span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.metrics svg {
+  color: #e44d0d;
+  flex-shrink: 0;
+}
+.metrics strong {
+  font-size: clamp(18px, 1.5vw, 25px);
+}
+.vehicle-page .stats small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #687284;
+}
+.distance-chart {
+  margin: 18px auto;
+  max-width: 760px;
+}
+.distance-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 10px 0;
+}
+.reading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.reading:last-child {
+  border: 0;
+}
+.comparison {
+  margin-bottom: 20px;
+}
+@media (max-width: 1100px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .vehicle-page .tabs button {
+    padding: 9px 3px;
+    font-size: 13px;
+  }
+  .metrics .surface {
+    padding: 12px;
+  }
+  .metrics span {
+    font-size: 13px;
+  }
+  .metrics svg {
+    display: none;
+  }
+  .reading {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .fuel-input .fields {
+    grid-template-columns: 1fr;
+  }
+}
 .vehicle-page .tabs {
-  max-width: 360px;
+  max-width: 475px;
   background: #e7eaef;
   margin: 24px 0;
 }

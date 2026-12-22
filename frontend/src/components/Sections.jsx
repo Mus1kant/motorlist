@@ -225,6 +225,29 @@ export function Activity({ items, service }) {
               <Chart items={recent} />
             </div>
           )}
+          {!service && !selected && vehicles?.length > 1 && (
+            <section className="surface comparison">
+              <h3>Сравнение расходов за всё время</h3>
+              {vehicles
+                .map((v) => ({
+                  v,
+                  amount: sum(recent.filter((e) => e.VehicleID === v.ID)),
+                }))
+                .sort((a, b) => b.amount - a.amount)
+                .map(({ v, amount }) => (
+                  <a
+                    className="event"
+                    key={v.ID}
+                    href={"#car/" + v.ID + "/stats"}
+                  >
+                    <span>
+                      {v.Brand} {v.Model} · {v.Plate}
+                    </span>
+                    <b>{money(amount)}</b>
+                  </a>
+                ))}
+            </section>
+          )}
           <section className="surface ledger">
             <div className="row">
               <h3>{service ? "История ТО и ремонта" : "История расходов"}</h3>

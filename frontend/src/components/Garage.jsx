@@ -27,7 +27,7 @@ export default function Garage({ user, exit }) {
   const [route, navigate] = useState(location.hash);
   const [, part, rawID, view, action] =
     route.match(
-      /^#(car|expenses|service|profile|garage)(?:\/(new|[0-9]+)(?:\/(journal)(?:\/(plan|expense))?)?)?$/,
+      /^#(car|expenses|service|profile|garage)(?:\/(new|[0-9]+)(?:\/(journal|stats)(?:\/(plan|expense))?)?)?$/,
     ) || [];
   const section = part === "car" || !part ? "garage" : part;
   const inCar = part === "car" && rawID;
@@ -143,6 +143,7 @@ export default function Garage({ user, exit }) {
               items={items}
               refresh={refresh}
               journal={view === "journal"}
+              stats={view === "stats"}
               action={action}
               vehicle={rawID === "new" ? {} : current}
               close={back}

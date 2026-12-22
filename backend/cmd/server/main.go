@@ -159,6 +159,7 @@ func router() *gin.Engine {
 	})
 	api.GET("/cars", list)
 	api.GET("/journal", journal)
+	api.GET("/readings", readings)
 	api.POST("/cars/:id/journal", writeEntry)
 	api.PUT("/cars/:id/journal/:record", writeEntry)
 	api.DELETE("/cars/:id/journal/:record", writeEntry)

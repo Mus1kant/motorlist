@@ -18,6 +18,8 @@ type entry struct {
 	Vehicle                string
 	Odometer               int64
 	Mileage                *int64
+	Milliliters            *int64
+	FullTank               bool
 	Amount                 int64 // kopecks
 }
 
@@ -37,6 +39,12 @@ func (e *entry) validate(today string) string {
 			return "Проверьте дату"
 		}
 	}
+	if e.Milliliters != nil && (e.Kind != "fuel" || *e.Milliliters < 1 || *e.Milliliters > 9999999) {
+		return "Укажите объём от 0,001 до 9999,999 л только для заправки"
+	}
+	if e.FullTank && (e.Milliliters == nil || e.Mileage == nil) {
+		return "Для полного бака укажите литры и пробег"
+	}
 	switch e.Kind {
 	case "plan":
 		if e.Date == "" && e.Mileage == nil {
@@ -55,9 +63,24 @@ func (e *entry) validate(today string) string {
 	return ""
 }
 
+func readings(c *gin.Context) {
+	items := []struct {
+		VehicleID, Mileage int64
+		Date               string
+	}{}
+	err := db.Raw(`SELECT r.vehicle_id,r.mileage,to_char(r.recorded_at AT TIME ZONE 'Europe/Moscow','YYYY-MM-DD') AS date
+ FROM registry.readings r JOIN registry.active_vehicles v ON r.vehicle_id=v.id
+ WHERE v.user_id=? ORDER BY r.recorded_at,r.id`, c.GetInt64("uid")).Scan(&items).Error
+	if err != nil {
+		fail(c, 500, "Не удалось загрузить пробег")
+		return
+	}
+	c.JSON(200, items)
+}
+
 func journal(c *gin.Context) {
 	items := []entry{}
-	err := db.Raw(`SELECT j.id,j.vehicle_id,j.kind,j.title,j.mileage,j.amount,j.version,
+	err := db.Raw(`SELECT j.id,j.vehicle_id,j.kind,j.title,j.mileage,j.amount,j.milliliters,j.full_tank,j.version,
  concat(v.brand,' ',v.model,' · ',v.plate) AS vehicle, v.mileage AS odometer,
  coalesce(to_char(j.event_date,'YYYY-MM-DD'),'') AS date
  FROM registry.journal j JOIN registry.active_vehicles v ON j.vehicle_id=v.id
@@ -86,14 +109,14 @@ func writeEntry(c *gin.Context) {
 	}
 	var query string
 	var args []any
-	values := []any{e.Kind, e.Title, e.Mileage, e.Amount, e.Date}
+	values := []any{e.Kind, e.Title, e.Mileage, e.Amount, e.Milliliters, e.FullTank, e.Date}
 	switch c.Request.Method {
 	case "POST":
-		query = `INSERT INTO registry.journal(kind,title,mileage,amount,event_date,vehicle_id)
- SELECT ?,?,?,?,NULLIF(?,'')::date,id FROM registry.active_vehicles WHERE id=? AND user_id=?`
+		query = `INSERT INTO registry.journal(kind,title,mileage,amount,milliliters,full_tank,event_date,vehicle_id)
+ SELECT ?,?,?,?,?,?,NULLIF(?,'')::date,id FROM registry.active_vehicles WHERE id=? AND user_id=?`
 		args = append(values, id(c), owner)
 	case "PUT":
-		query = `UPDATE registry.journal j SET kind=?,title=?,mileage=?,amount=?,event_date=NULLIF(?,'')::date,version=j.version+1
+		query = `UPDATE registry.journal j SET kind=?,title=?,mileage=?,amount=?,milliliters=?,full_tank=?,event_date=NULLIF(?,'')::date,version=j.version+1
  FROM registry.active_vehicles v WHERE v.id=j.vehicle_id AND v.id=? AND v.user_id=? AND j.id=? AND j.version=?`
 		args = append(values, id(c), owner, record, e.Version)
 	case "DELETE":
